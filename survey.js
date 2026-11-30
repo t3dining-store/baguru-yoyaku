@@ -13,6 +13,19 @@
   var SCORES = [['taste', '味'], ['volume', '量'], ['service', '接客'], ['atmosphere', '雰囲気'], ['speed', '提供の速さ'], ['price', '値段']];
   var LABEL5 = { 5: 'とても満足', 4: '満足', 3: 'ふつう', 2: '不満', 1: 'とても不満' };
   var S = { kind: 'month', at: '', data: null, key: '', at0: 0, loading: false, error: '' };
+  /* 早く出す（2026-11-30 から。ko-dai さん「来店レポートとアンケート結果の読み込みをもっと早くできますか？」）
+     ・開いてすぐ（予約の読み込みを待たずに）受け口に聞く（下のいちばん後ろ）
+     ・読んだ答えは、このタブ・アプリを開いているあいだだけ覚える（sessionStorage。★答えにお名前・メールがあるので、閉じると消える方にした）。
+       次に開いたときは、覚えた答えをすぐ出してから読み直す
+     ・前に選んだ種類（Weekly・Monthly・すべて）を覚える（localStorage） */
+  var SS_DATA = 'baguru.survey.data', LS_KIND = 'baguru.survey.kind';
+  function ssGet() { try { return JSON.parse(sessionStorage.getItem(SS_DATA) || '{}') || {}; } catch (e) { return {}; } }
+  function ssPut(key, v) {
+    var m = ssGet(); m[key] = v;
+    Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; }).slice(8).forEach(function (k) { delete m[k]; });   // 8期間まで
+    try { sessionStorage.setItem(SS_DATA, JSON.stringify(m)); } catch (e) {}
+  }
+  (function () { var k = null; try { k = localStorage.getItem(LS_KIND); } catch (e) {} if (k === 'week' || k === 'month' || k === 'all') S.kind = k; })();
 
   function monthEnd(ymd) {
     var y = +ymd.slice(0, 4), m = +ymd.slice(5, 7), next = m === 12 ? (y + 1) + '-01-01' : y + '-' + ('0' + (m + 1)).slice(-2) + '-01';
@@ -44,9 +57,11 @@
     if (!force && S.key === key && (S.loading || Date.now() - S.at0 < 60000)) return;
     S.key = key; S.loading = true; S.error = '';
     if (S.data && S.data.key !== key) S.data = null;
+    if (!S.data) { var keep = ssGet()[key]; if (keep) S.data = { key: key, list: keep.list, total: keep.total, old: keep.t }; }   // 覚えていた答えを先に出す
     D.post({ action: 'surveys', from: rg[0], to: rg[1] }).then(function (r) {
       if (S.key !== key) return;
       S.data = { key: key, list: r.list || [], total: r.total || 0 }; S.at0 = Date.now();
+      ssPut(key, { list: S.data.list, total: S.data.total, t: S.at0 });
     }).catch(function (e) {
       if (S.key !== key) return;
       S.error = e.code === 'unknown_action' ? '受け口がまだ前の版です（アンケートを読む口がありません）。受け口を新しくすると出ます。' : '読めませんでした：' + D.errText(e);
@@ -95,6 +110,7 @@
     if (S.error) { h += '<p class="rp-note">' + esc(S.error) + '</p>'; $('v-survey').querySelector('.sv-body').innerHTML = h; return; }
     var data = S.data && S.data.key === rg.join('~') ? S.data : null;
     if (!data) { h += '<p class="muted center">読み込んでいます…</p>'; $('v-survey').querySelector('.sv-body').innerHTML = h; return; }
+    if (data.old && S.loading) h += '<p class="muted center">前に読んだ答えを出しています（' + esc(D.clock(data.old)) + '）。新しい答えを読み込んでいます…</p>';
     var L = data.list;
     var all = L.map(function (o) { return o.overall; }), av = avg(all);
     h += '<div class="sv-top"><div class="rp-total"><span>答え</span><b>' + data.total + '</b><span>件</span></div>'
@@ -141,7 +157,7 @@
   $('v-survey').addEventListener('click', function (e) {
     var b = e.target.closest('[data-kind],[data-step]');
     if (!b) return;
-    if (b.dataset.kind) { if (b.dataset.kind === S.kind) return; S.kind = b.dataset.kind; return go(S.at || st.today); }
+    if (b.dataset.kind) { if (b.dataset.kind === S.kind) return; S.kind = b.dataset.kind; try { localStorage.setItem(LS_KIND, S.kind); } catch (e) {} return go(S.at || st.today); }
     var n = Number(b.dataset.step);
     go(n ? step(n) : st.today);
   });
@@ -149,5 +165,7 @@
     if (e.target.id !== 'sv-at' || !e.target.value) return;
     go(S.kind === 'month' ? e.target.value + '-01' : e.target.value);
   });
-  D.views.survey = { render: render, enter: function () { S.at0 = 0; } };   // 開いたときは読み直す
+  D.views.survey = { render: render, enter: function () { if (Date.now() - S.at0 > 10000) S.at0 = 0; } };   // 開いたときは読み直す（いま読んだばかりなら、そのまま）
+  // アンケート結果から開いたとき（Owner の #survey）は、予約の読み込みを待たずに、すぐ受け口に聞く
+  if (st.view === 'survey' && st.pin) { S.at = D.ymdOf(Date.now()); fetch(true); }
 })();

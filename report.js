@@ -19,6 +19,21 @@
   var ROUTE = { '直接来店': 'walk', '電話': 'tel', 'ホームページ': 'web', 'アプリ': 'app' };
   var KINDS = [['day', 'Daily Report', '日'], ['week', 'Weekly Report', '週'], ['month', 'Monthly Report', '月']];
   var P = { kind: 'day', at: '' };   // at … 選んでいる日（週・月はその日を含む週・月）
+  /* 早く出す（2026-11-30 から。ko-dai さん「来店レポートとアンケート結果の読み込みをもっと早くできますか？」）
+     ・前に選んだ種類を覚える（この端末。localStorage）。開いてすぐの読み込みに、その期間を入れる（前は Weekly・Monthly だと読み込みが2回続いた）
+     ・期間ごとの数（経路ごと・日ごとの人数と組。★お名前・電話などは入れない）を覚え、読み込みの途中は前の数を出しておく */
+  var LS_KIND = 'baguru.report.kind', LS_NUM = 'baguru.report.nums';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  (function () { var k = lsGet(LS_KIND); if (k === 'day' || k === 'week' || k === 'month') P.kind = k; })();
+  function savedNums(key) { try { var m = JSON.parse(lsGet(LS_NUM) || '{}'); return m[key] || null; } catch (e) { return null; } }
+  function saveNums(key, c) {
+    var m; try { m = JSON.parse(lsGet(LS_NUM) || '{}'); } catch (e) { m = {}; }
+    m[key] = { c: c, t: Date.now() };
+    var keys = Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; });
+    keys.slice(24).forEach(function (k) { delete m[k]; });   // 24期間まで
+    lsSet(LS_NUM, JSON.stringify(m));
+  }
 
   function catOf(r) { return ROUTE[r.route] || 'other'; }
   function visited(r) { return r.status === ST.IN || r.status === ST.OUT; }
@@ -88,10 +103,13 @@
     var inp = $('rp-at'), want = P.kind === 'month' ? P.at.slice(0, 7) : P.at;
     if (inp && document.activeElement !== inp && inp.value !== want) inp.value = want;   // カレンダーを開いているあいだは、さわらない
     var lr = st.loadedRange, loading = !lr || rg[0] < lr.from || rg[1] > lr.to;
-    var c = count(rg), T = c.total.p, k = KINDS.filter(function (x) { return x[0] === P.kind; })[0];
+    var key = P.kind + ':' + rg[0] + ':' + rg[1], c = count(rg), old = null;
+    if (!loading && !st.warm) saveNums(key, c);                           // 読めた数を覚える
+    else if ((old = savedNums(key))) c = old.c;                           // 読み込みの途中は、前に読んだ数を出しておく
+    var T = c.total.p, k = KINDS.filter(function (x) { return x[0] === P.kind; })[0];
     var cats = CATS.filter(function (x) { return x.key !== 'other' || c.cats.other.g; });   // その他は、あったときだけ
     var h = '<div class="rp-head"><p class="rp-kind">' + k[1] + '</p><h2 class="rp-title">' + esc(title(P.kind, rg)) + '</h2></div>';
-    if (loading) h += '<p class="muted center">読み込んでいます…</p>';
+    if (loading) h += '<p class="muted center">' + (old ? '前に読んだ数を出しています（' + esc(D.clock(old.t)) + '）。新しい数を読み込んでいます…' : '読み込んでいます…') + '</p>';
     h += '<div class="rp-total"><span>来店</span><b>' + T + '</b><span>名</span><small>' + c.total.g + '組</small></div>';
     // 積み上げの棒（人数の割合）
     h += '<div class="rp-bar" role="img" aria-label="' + esc(cats.map(function (x) { return x.label + ' ' + c.cats[x.key].p + '名'; }).join('、')) + '">'
@@ -129,7 +147,7 @@
   $('v-report').addEventListener('click', function (e) {
     var b = e.target.closest('[data-kind],[data-step]');
     if (!b) return;
-    if (b.dataset.kind) { if (b.dataset.kind === P.kind) return; P.kind = b.dataset.kind; return go(P.at || st.today); }
+    if (b.dataset.kind) { if (b.dataset.kind === P.kind) return; P.kind = b.dataset.kind; lsSet(LS_KIND, P.kind); return go(P.at || st.today); }
     var n = Number(b.dataset.step);
     go(n ? step(P.kind, P.at || st.today, n) : st.today);
   });
@@ -139,4 +157,6 @@
     go(P.kind === 'month' ? v + '-01' : v);
   });
   D.views.report = { render: render, enter: function () { if (!P.at) P.at = st.today; } };
+  // 来店レポートから開いたとき（Owner の #report）は、開いてすぐの読み込みにこの期間を入れる（start.js より前に読まれるので、ここで決めておく）
+  if (st.view === 'report') { var rg0 = rangeOf(P.kind, D.ymdOf(Date.now())); st.reportRange = { from: rg0[0], to: rg0[1] }; }
 })();
