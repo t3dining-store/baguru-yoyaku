@@ -694,3 +694,5 @@ a,button,label,summary{-webkit-tap-highlight-color:transparent}
 .sv-good{border-left-color:var(--ok)}
 .sv-bad{border-left-color:var(--warn)}
 @media (max-width:760px){ .sv-grid{grid-template-columns:1fr} .sv-avg b{font-size:34px} }
+.sv-route{font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; border:1px solid var(--line2); color:var(--muted); background:#fff}
+.sv-route.is-app{border-color:var(--ember); color:var(--ember)}

@@ -1,7 +1,7 @@
 /* アンケート結果（2026-11-30 から。ko-dai さんの指示「オーナーの中にレポートというカテゴリーを作って、そこに来店のレポートとアンケートの結果が見れるようにしてください／
    ページ自体は来店とアンケートで分けてください」）。答えはホームページのアンケート（受け口の survey → タブ「アンケート」）。読むのは受け口の surveys（合言葉が要る）
    ・Weekly（月〜日）／Monthly／すべて。受けた日で絞る
-   ・上に まとめ（答えの数・全体の満足の平均と内わけ・6つの項目の平均・使い方・また来たいか・知ったきっかけ・年代・食べたもの）、下に 1件ずつの答え（新しい順）
+   ・上に まとめ（答えの数・全体の満足の平均と内わけ・6つの項目の平均・どこから（ホームページ／アプリ）・使い方・また来たいか・知ったきっかけ・年代・食べたもの）、下に 1件ずつの答え（新しい順）
    ・読み直し（予約ボードの数秒ごとの描き直し）では受け口に聞きにいかない。開いたとき・期間を変えたとき・1分たっていたら読み直す
    ・上の段は種類を変えたときだけ作り直す（日付の欄のカレンダーが閉じないように。予約リスト・来店レポートと同じ） */
 (function () {
@@ -86,7 +86,7 @@
   }
 
   /** 内わけの表（名前・件数・割合・細い棒） */
-  function breakdown(head, list, keys, order) {
+  function breakdown(head, list, keys, order, noneLabel) {
     var n = {}, total = 0;
     list.forEach(function (o) { var v = o[keys]; (Array.isArray(v) ? v : [v]).forEach(function (x) { if (!x) return; n[x] = (n[x] || 0) + 1; total++; }); });
     var names = order ? order.filter(function (x) { return n[x]; }) : Object.keys(n).sort(function (a, b) { return n[b] - n[a]; });   // 順のあるもの（また来たいか・年代）は決まった順
@@ -96,7 +96,7 @@
       + (names.length ? '<table class="rp-tbl sv-tbl"><tbody>' + names.slice(0, 10).map(function (x) {
         return '<tr><th>' + esc(x) + '</th><td class="sv-barcell"><i style="width:' + Math.round(n[x] * 100 / max) + '%;background:' + BAR + '"></i></td><td><b>' + n[x] + '</b>件</td></tr>';
       }).join('') + '</tbody></table>' : '<p class="muted">まだありません</p>')
-      + (none && names.length ? '<p class="muted sv-small">答えなし ' + none + '件</p>' : '') + '</div>';
+      + (none && names.length ? '<p class="muted sv-small">' + esc(noneLabel || '答えなし') + ' ' + none + '件</p>' : '') + '</div>';
   }
 
   function render() {
@@ -133,7 +133,8 @@
         var a = L.map(function (o) { return o[x[0]]; }).filter(Boolean), v = avg(a);
         return '<tr><th>' + x[1] + '</th><td class="sv-barcell">' + (v ? '<i style="width:' + Math.round(v * 20) + '%;background:' + BAR + '"></i>' : '') + '</td><td>' + (a.length ? '<b>' + v.toFixed(1) + '</b><small>（' + a.length + '件）</small>' : '<span class="muted">－</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
-    h += '<div class="sv-grid">' + breakdown('使い方', L, 'use') + breakdown('また来たいか', L, 'again', ['ぜひ来たい', 'たぶん来る', 'わからない', 'あまり来ない']) + breakdown('知ったきっかけ', L, 'found') + breakdown('年代', L, 'age', ['10代', '20代', '30代', '40代', '50代', '60代以上'])
+    h += '<div class="sv-grid">' + breakdown('どこから', L, 'route', ['ホームページ', 'アプリ'], '分ける前の答え（どこからか分からない）')   // 2026-11-30 から（受け口 2026-11-30c。前の答えは「答えなし」に入る）
+      + breakdown('使い方', L, 'use') + breakdown('また来たいか', L, 'again', ['ぜひ来たい', 'たぶん来る', 'わからない', 'あまり来ない']) + breakdown('知ったきっかけ', L, 'found') + breakdown('年代', L, 'age', ['10代', '20代', '30代', '40代', '50代', '60代以上'])
       + breakdown('食べたもの（多い順）', L, 'menus') + '</div>';
     // 1件ずつ
     h += '<h3 class="rp-sub">答え（新しい順）' + (data.total > L.length ? '<small class="muted">　はじめの' + L.length + '件</small>' : '') + '</h3><div class="sv-list">'
@@ -141,6 +142,7 @@
         var sc = SCORES.filter(function (x) { return o[x[0]]; }).map(function (x) { return '<span>' + x[1] + ' <b>' + o[x[0]] + '</b></span>'; }).join('');
         var who = [o.again && 'また来たい：' + o.again, o.found && 'きっかけ：' + o.found, o.age].filter(Boolean).map(esc).join('　');
         return '<article class="sv-item"><header><span class="sv-stars">' + stars(o.overall) + '</span><b>' + esc(o.use) + '</b>'
+          + (o.route ? '<span class="sv-route' + (o.route === 'アプリ' ? ' is-app' : '') + '">' + esc(o.route) + '</span>' : '')
           + (o.visit ? '<span class="muted">来た日 ' + esc(D.jp(o.visit)) + '</span>' : '') + '<time class="muted">' + esc(when(o.at)) + '</time></header>'
           + (sc ? '<p class="sv-scores">' + sc + '</p>' : '')
           + (o.menus.length ? '<p class="sv-menus">食べたもの：' + esc(o.menus.join('、')) + '</p>' : '')
