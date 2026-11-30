@@ -9,6 +9,7 @@
       $('v-more').innerHTML = '<div class="more">'
         + '<button type="button" class="more-i" data-go="takeout"><svg class="i"><use href="#i-bag"/></svg>テイクアウト<em class="badge" id="badge-to2"' + (D.st.orders.some(function (o) { return o.status === 'new' || o.status === 'request'; }) ? '' : ' hidden') + '>' + D.st.orders.filter(function (o) { return o.status === 'new' || o.status === 'request'; }).length + '</em></button>'
         + '<button type="button" class="more-i" data-go="customers"><svg class="i"><use href="#i-user"/></svg>顧客台帳</button>'
+        + '<button type="button" class="more-i" data-go="report"><svg class="i"><use href="#i-chart"/></svg>来店レポート</button>'
         + '<button type="button" class="more-i" data-go="settings"><svg class="i"><use href="#i-gear"/></svg>設定</button>'
         + '<button type="button" class="more-i" data-go="logout"><svg class="i"><use href="#i-out"/></svg>ログアウト</button>'
         + '<p class="muted">' + esc($('sync').textContent) + '</p></div>';

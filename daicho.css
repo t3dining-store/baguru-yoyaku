@@ -622,3 +622,45 @@ a,button,label,summary{-webkit-tap-highlight-color:transparent}
 .btn:active,.tool:active,.tbtn:active,.st:active{transform:translateY(1px)}
 .np:active,.dchip:active,.hchip:active,.tchip:active,.pchip:active,.kchip:active,.seg:active{transform:scale(.97)}
 .nav:active{background:var(--coal3)}
+
+/* ---------- 来店レポート（2026-11-30 から。report.js） ---------- */
+.rp-tools{display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-bottom:14px}
+.rp-nav{display:flex; align-items:center; gap:6px}
+.rp-nav input{min-height:42px; padding:6px 10px; border:1px solid var(--line2); border-radius:var(--r); background:#fff; font-size:15px; font-family:inherit; color:var(--text)}
+.rp-nav .tbtn{min-height:42px; min-width:42px; padding:0 12px; border:1px solid var(--line2); border-radius:var(--r); background:#fff; color:var(--text); font-weight:700; font-size:16px}
+.rp-body{background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:16px 18px 18px; max-width:920px}
+.rp-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+.rp-kind{margin:0; font-family:var(--en); font-size:13px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase}
+.rp-title{margin:0; font-size:20px; font-weight:900}
+.rp-total{display:flex; align-items:baseline; gap:6px; margin:12px 0 10px}
+.rp-total b{font-family:var(--en); font-size:44px; font-weight:600; line-height:1; color:var(--text)}
+.rp-total span{font-weight:700}
+.rp-total small{margin-left:6px; color:var(--muted); font-size:15px}
+.rp-bar{display:flex; gap:2px; height:22px; margin:4px 0 14px; background:#fff}
+.rp-bar i{display:block; min-width:4px; border-radius:2px}
+.rp-bar i:first-child{border-top-left-radius:4px; border-bottom-left-radius:4px}
+.rp-bar i:last-child{border-top-right-radius:4px; border-bottom-right-radius:4px}
+.rp-bar .rp-none{flex:1; background:var(--line); border-radius:4px}
+.rp-tbl{width:100%; border-collapse:collapse; font-size:15px}
+.rp-tbl th,.rp-tbl td{padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap}
+.rp-tbl th:first-child{text-align:left; font-weight:700}
+.rp-tbl thead th{font-size:13px; color:var(--muted); font-weight:700; text-align:right}
+.rp-tbl thead th:first-child{text-align:left}
+.rp-tbl td b{font-family:var(--en); font-size:18px; font-weight:600; margin-right:2px}
+.rp-tbl tfoot th,.rp-tbl tfoot td{border-bottom:0; border-top:2px solid var(--line2); font-weight:700}
+.rp-sw{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:8px; vertical-align:-1px}
+.rp-sub{margin:22px 0 6px; font-size:16px; font-weight:900}
+.rp-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.rp-days td b{font-size:16px}
+.rp-days thead th .rp-sw{margin-right:4px; width:10px; height:10px}
+.rp-days tr.is-today th{color:var(--ember)}
+.rp-days td.muted{color:var(--muted)}
+.rp-days td[colspan]{text-align:center}
+.rp-note{margin:14px 0 0; font-size:13.5px; line-height:1.7}
+.rp-note b{font-weight:900}
+@media (max-width:760px){
+  .rp-body{padding:12px}
+  .rp-total b{font-size:36px}
+  .rp-tbl th,.rp-tbl td{padding:7px 6px}
+  .rp-tools .segs{width:100%} .rp-tools .seg{flex:1; padding:6px 6px; font-size:13px}
+}

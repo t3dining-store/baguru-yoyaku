@@ -168,6 +168,12 @@
       if (st.listRange.from < from) from = st.listRange.from;
       if (st.listRange.to > to) to = st.listRange.to;
     }
+    // 来店レポート（2026-11-30 から）：その期間を読む。今日と合わせて長くなりすぎるとき（受け口は93日まで）は、その期間だけ
+    if (st.view === 'report' && st.reportRange) {
+      var rf = st.reportRange.from < from ? st.reportRange.from : from, rt = st.reportRange.to > to ? st.reportRange.to : to;
+      if ((Date.parse(rt) - Date.parse(rf)) / 864e5 <= 90) { from = rf; to = rt; }
+      else { from = st.reportRange.from; to = st.reportRange.to; }
+    }
     if (st.extra) { if (st.extra < from) from = st.extra; if (st.extra > to) to = st.extra; }
     return { from: from, to: to };
   };
@@ -451,7 +457,7 @@
   D.mailCls = function () { var n = st.mailLeft; return typeof n !== 'number' ? '' : n === 0 ? ' is-zero' : n <= MAIL_WARN ? ' is-low' : ''; };
 
   /* ---------- 画面の切りかえ ---------- */
-  var TITLES = { schedule: 'スケジュール', floor: 'テーブル管理', list: '予約リスト', requests: '予約受付', takeout: 'テイクアウト', customers: '顧客台帳', settings: '設定', more: 'その他' };
+  var TITLES = { schedule: 'スケジュール', floor: 'テーブル管理', list: '予約リスト', requests: '予約受付', takeout: 'テイクアウト', customers: '顧客台帳', report: '来店レポート', settings: '設定', more: 'その他' };
   D.show = function (view) {
     if (!D.views[view]) view = 'floor';
     if (view !== 'more') st.view = view;
