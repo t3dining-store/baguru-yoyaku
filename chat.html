@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="talk.css?v=dbd44108">
+<link rel="stylesheet" href="talk.css?v=d6c47cad">
 </head>
 <body>
 <div class="tk" id="tk">
@@ -74,6 +74,10 @@
             </div>
             <div class="tk-bc-confirm" id="tk-bc-confirm" hidden></div>
             <div class="tk-bc-acts"><button type="submit" class="tk-bc-go" id="tk-bc-go" disabled>確認する</button></div>
+            <div class="tk-bc-test">
+              <b>テスト送信</b><span>本番の前に、選んだ人だけに送って、アプリでの見え方と通知を確かめます（チャットの一覧にいる人から選べます）</span>
+              <div class="tk-bc-test-row"><select id="tk-bc-to" aria-label="テストで送る相手"></select><button type="button" class="tk-bc-go is-sub" id="tk-bc-test" disabled>テスト送信</button></div>
+            </div>
           </form>
           <h3 class="tk-bc-h">送ったもの・予約</h3>
           <div class="tk-bc-list" id="tk-bc-list"></div>
@@ -98,6 +102,6 @@
 </div>
 <script src="config.js?v=fbeaa358" defer></script>
 <script src="api.js?v=cc4994ac" defer></script>
-<script src="talk.js?v=1cb05225" defer></script>
+<script src="talk.js?v=a9b6a6bc" defer></script>
 </body>
 </html>

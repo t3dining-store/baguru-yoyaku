@@ -191,13 +191,22 @@
     });
   }
   function fmt(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'.charAt(d.getDay()) + ') ' + hm(ms); }
+  function bcTo() {   // テスト送信の相手：チャットの一覧にいるお客さま（テスト用の会員を先に）
+    var sel = $('tk-bc-to'), keep = sel.value, list = (T.threads || []).filter(function (t) { return !t.gone; }).slice().sort(function (a, b) { return (b.test ? 1 : 0) - (a.test ? 1 : 0); });
+    sel.innerHTML = list.length ? list.map(function (t) { return '<option value="' + esc(t.no) + '">' + esc(name(t)) + '（' + esc(t.no) + '）' + (t.push ? '・通知あり' : '') + '</option>'; }).join('')
+      : '<option value="">チャットの一覧にまだ誰もいません</option>';
+    if (keep && list.some(function (t) { return t.no === keep; })) sel.value = keep;
+    bcCheck();
+  }
   function bcRender() {
     var d = BC.data; if (!d) return;
+    bcTo();
     $('tk-bc-reach').innerHTML = 'アプリ会員 <b>' + d.members + '</b>人のチャットに、お店からのメッセージとして届きます。<br>「お知らせを通知で受け取る」にしている <b>' + d.promo + '</b>人には、スマホに通知も届きます（メールは送りません）。';
     $('tk-bc-list').innerHTML = d.list.length ? d.list.map(function (b) {
-      var st = b.state === '送った' ? 'is-sent' : b.state === '予約' ? 'is-wait' : '';
-      var when = b.state === '送った' ? fmt(b.sentAt) + ' に送った・通知 ' + b.pushed + '人' : b.state === '予約' ? fmt(b.sendAt) + ' に送る' : fmt(b.sendAt);
-      return '<article class="tk-bc-item"><header><span class="tk-bc-st ' + st + '">' + esc(b.state) + '</span><span>' + esc(when) + '</span>'
+      var st = b.test ? 'is-test' : b.state === '送った' ? 'is-sent' : b.state === '予約' ? 'is-wait' : '';
+      var when = b.state === '送った' ? fmt(b.sentAt) + ' に送った・通知 ' + b.pushed + (b.test ? '台' : '人') : b.state === '予約' ? fmt(b.sendAt) + ' に送る' : fmt(b.sendAt);
+      var to = b.test ? '（' + b.to.map(function (no) { var t = thread(no); return t ? name(t) : no; }).join('・') + ' だけ）' : '';
+      return '<article class="tk-bc-item"><header><span class="tk-bc-st ' + st + '">' + esc(b.test ? 'テスト' : b.state) + '</span><span>' + esc(when + to) + '</span>'
         + (b.state === '予約' ? '<button type="button" class="tk-bc-cancel" data-bc-cancel="' + esc(b.id) + '">取り消す</button>' : '') + '</header><p>' + esc(b.text) + '</p></article>';
     }).join('') : '<p class="tk-note">まだありません。</p>';
   }
@@ -209,6 +218,7 @@
     var t = $('tk-bc-text').value.trim(), at = bcWhen();
     $('tk-bc-len').textContent = $('tk-bc-text').value.length;
     $('tk-bc-go').disabled = !t || isNaN(at) || (at && at < Date.now());
+    $('tk-bc-test').disabled = !t || !$('tk-bc-to').value;
     if (BC.step === 'confirm') bcEdit();
   }
   function bcEdit() { BC.step = 'edit'; $('tk-bc-confirm').hidden = true; $('tk-bc-go').textContent = '確認する'; var c = $('tk-bc-form').querySelector('.is-sub'); if (c) c.remove(); }
@@ -249,6 +259,18 @@
       toast(r.item.state === '予約' ? '予約しました（' + fmt(r.item.sendAt) + ' に送ります）' : '送りました（通知 ' + r.pushed + '人）');
       $('tk-bc-text').value = ''; BC.rid = ''; bcEdit(); bcCheck(); bcLoad();
     }).catch(function (x) { toast(x.code === 'bad_date' ? '日時を確かめてください（60日先まで）' : errText(x)); go.disabled = false; go.textContent = at ? 'この日時で予約する' : '送る'; });
+  });
+  $('tk-bc-to').addEventListener('change', bcCheck);
+  $('tk-bc-test').addEventListener('click', function () {
+    var text = $('tk-bc-text').value.trim(), no = $('tk-bc-to').value, b = this;
+    if (!text || !no) return;
+    var t = thread(no);
+    if (!confirm((t ? name(t) : no) + ' さんだけに、テストで送ります（すぐ届きます。ほかの会員には届きません）。')) return;
+    b.disabled = true; b.textContent = '送っています…';
+    post({ action: 'bcastSave', text: text, test: true, to: [no], rid: A.rid() }).then(function (r) {
+      toast(r.pushed ? 'テストで送りました（通知 ' + r.pushed + '台）' : 'テストで送りました（この人は通知を受けていないので、アプリのチャットだけに出ます）');
+      bcLoad();
+    }).catch(function (x) { toast(x.code === 'need_member' ? '相手を選んでください' : errText(x)); }).then(function () { b.textContent = 'テスト送信'; bcCheck(); });
   });
   $('tk-bc-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-bc-cancel]');
