@@ -37,6 +37,8 @@
   function startView() {
     // 予約のリクエストの通知（バグる Owner のプッシュ通知。2026-11-18 から）は、アドレスの #requests で「予約受付」を開く
     if (location.hash === '#requests') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return 'requests'; }
+    // チャットの通知・入口（#chat）は、チャットだけの画面 chat.html へ（2026-11-30 から。?from=owner・&hub=staff はそのまま）
+    if (location.hash === '#chat') { try { location.replace('chat.html' + location.search); } catch (e) {} return 'floor'; }
     // バグる Owner の「レポート」から開くとき（2026-11-30 から）：#report で「来店レポート」、#survey で「アンケート結果」
     var hv = hashView(location.hash);
     if (hv) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return hv; }
@@ -48,6 +50,7 @@
     var hv = hashView(location.hash);
     if (location.hash !== '#requests' && !hv) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (hv === 'chat') { location.href = 'chat.html' + location.search; return; }
     if (hv) { if (st.today) D.show(hv); else st.view = hv; return; }
     showRequests();
   });
@@ -60,7 +63,9 @@
     if (!/\/(baguru-owner|バグるOwner|baguru-staff|バグるStaff)\/sw\.js$/.test(src)) return false;   // Staff の sw.js も（2026-11-30 から）
     var u; try { u = new URL(d.url); } catch (x) { return false; }
     var path = ''; try { path = decodeURI(u.pathname); } catch (x) { return false; }
-    if (u.origin !== location.origin || u.hash !== '#requests' || !(path.indexOf('/baguru-yoyaku/') === 0 || path.indexOf('/予約ボード/board/') >= 0)) return false;
+    if (u.origin !== location.origin || !(path.indexOf('/baguru-yoyaku/') === 0 || path.indexOf('/予約ボード/board/') >= 0)) return false;
+    if (/\/chat\.html$/.test(path)) { location.href = u.href; return true; }   // チャットの通知（2026-11-30e から）：チャットの画面へ移る
+    if (u.hash !== '#requests') return false;
     showRequests();
     return true;
   };
@@ -146,7 +151,7 @@
     offline: 'つながりません。電波・Wi-Fi を確かめてください。', no_answer: 'つながりません。少し待ってからもう一度。'
   };
   D.errText = function (e) { return ERR[e.code] || ERR.no_answer; };
-  var READS = { load: true, tick: true, customers: true, customer: true, mailLeft: true };   // 読むだけの口。ほかは直す口
+  var READS = { load: true, tick: true, customers: true, customer: true, mailLeft: true, surveys: true, chatThreads: true, chatThread: true };   // 読むだけの口。ほかは直す口（読んだあとに予約を読み直さない。surveys・chat は 2026-11-30 から）
   D.post = function (payload) {
     payload.pin = st.pin;
     var write = !READS[payload.action];
