@@ -32,16 +32,23 @@
   };
 
   /** 開いたときの画面は必ずテーブル管理（ユーザーの指示）。「更新」のときだけ、見ていた画面に戻る（start.js が控える） */
+  // 関数なので、st を作る前（startView を呼ぶとき）にも使える
+  function hashView(h) { return h === '#report' ? 'report' : h === '#survey' ? 'survey' : ''; }
   function startView() {
     // 予約のリクエストの通知（バグる Owner のプッシュ通知。2026-11-18 から）は、アドレスの #requests で「予約受付」を開く
     if (location.hash === '#requests') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return 'requests'; }
+    // バグる Owner の「レポート」から開くとき（2026-11-30 から）：#report で「来店レポート」、#survey で「アンケート結果」
+    var hv = hashView(location.hash);
+    if (hv) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return hv; }
     try { var v = sessionStorage.getItem('baguru.yoyaku.view'); sessionStorage.removeItem('baguru.yoyaku.view'); return v || 'floor'; } catch (e) { return 'floor'; }
   }
   // 開いたままの予約ボードに通知から戻ったとき（アドレスの # だけが変わる）も「予約受付」へ
   function showRequests() { if (st.today) D.show('requests'); else st.view = 'requests'; }
   window.addEventListener('hashchange', function () {
-    if (location.hash !== '#requests') return;
+    var hv = hashView(location.hash);
+    if (location.hash !== '#requests' && !hv) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (hv) { if (st.today) D.show(hv); else st.view = hv; return; }
     showRequests();
   });
   // 開いたままの予約ボードは、Owner のサービスワーカーがアドレスを替えられない（自分の受け持ちの窓だけ）ので、知らせで受ける
@@ -457,7 +464,7 @@
   D.mailCls = function () { var n = st.mailLeft; return typeof n !== 'number' ? '' : n === 0 ? ' is-zero' : n <= MAIL_WARN ? ' is-low' : ''; };
 
   /* ---------- 画面の切りかえ ---------- */
-  var TITLES = { schedule: 'スケジュール', floor: 'テーブル管理', list: '予約リスト', requests: '予約受付', takeout: 'テイクアウト', customers: '顧客台帳', report: '来店レポート', settings: '設定', more: 'その他' };
+  var TITLES = { schedule: 'スケジュール', floor: 'テーブル管理', list: '予約リスト', requests: '予約受付', takeout: 'テイクアウト', customers: '顧客台帳', report: '来店レポート', survey: 'アンケート結果', settings: '設定', more: 'その他' };
   D.show = function (view) {
     if (!D.views[view]) view = 'floor';
     if (view !== 'more') st.view = view;
