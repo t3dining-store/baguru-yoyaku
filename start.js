@@ -8,6 +8,7 @@
     render: function () {
       $('v-more').innerHTML = '<div class="more">'
         + '<button type="button" class="more-i" data-go="takeout"><svg class="i"><use href="#i-bag"/></svg>テイクアウト<em class="badge" id="badge-to2"' + (D.st.orders.some(function (o) { return o.status === 'new' || o.status === 'request'; }) ? '' : ' hidden') + '>' + D.st.orders.filter(function (o) { return o.status === 'new' || o.status === 'request'; }).length + '</em></button>'
+        + '<button type="button" class="more-i" data-go="chat"><svg class="i"><use href="#i-talk"/></svg>チャット<em class="badge" id="badge-chat2"' + (D.st.chatUnread ? '' : ' hidden') + '>' + (D.st.chatUnread || '') + '</em></button>'
         + '<button type="button" class="more-i" data-go="customers"><svg class="i"><use href="#i-user"/></svg>顧客台帳</button>'
         + '<button type="button" class="more-i" data-go="report"><svg class="i"><use href="#i-chart"/></svg>来店レポート</button>'
         + '<button type="button" class="more-i" data-go="survey"><svg class="i"><use href="#i-chat"/></svg>アンケート結果</button>'

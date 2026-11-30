@@ -33,7 +33,7 @@
 
   /** 開いたときの画面は必ずテーブル管理（ユーザーの指示）。「更新」のときだけ、見ていた画面に戻る（start.js が控える） */
   // 関数なので、st を作る前（startView を呼ぶとき）にも使える
-  function hashView(h) { return h === '#report' ? 'report' : h === '#survey' ? 'survey' : ''; }
+  function hashView(h) { return h === '#report' ? 'report' : h === '#survey' ? 'survey' : h === '#chat' ? 'chat' : ''; }   // #chat … チャットの通知から（2026-11-30）
   function startView() {
     // 予約のリクエストの通知（バグる Owner のプッシュ通知。2026-11-18 から）は、アドレスの #requests で「予約受付」を開く
     if (location.hash === '#requests') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return 'requests'; }
@@ -57,7 +57,7 @@
     var d = (e && e.data) || {}, src = '';
     if (d.type !== 'baguru-owner' || d.kind !== 'open') return false;
     try { src = decodeURI(e.source && e.source.scriptURL || ''); } catch (x) { return false; }
-    if (!/\/(baguru-owner|バグるOwner)\/sw\.js$/.test(src)) return false;
+    if (!/\/(baguru-owner|バグるOwner|baguru-staff|バグるStaff)\/sw\.js$/.test(src)) return false;   // Staff の sw.js も（2026-11-30 から）
     var u; try { u = new URL(d.url); } catch (x) { return false; }
     var path = ''; try { path = decodeURI(u.pathname); } catch (x) { return false; }
     if (u.origin !== location.origin || u.hash !== '#requests' || !(path.indexOf('/baguru-yoyaku/') === 0 || path.indexOf('/予約ボード/board/') >= 0)) return false;
@@ -283,6 +283,7 @@
     st.checking = true;
     D.post({ action: 'tick' }).then(function (r) {
       st.tickMs = Date.now() - t0;
+      if (D.chatTick) D.chatTick(r.chatRev);   // チャットが変わったら読み直す（2026-11-30 から。受け口 2026-11-30d の tick が chatRev を返す）
       if (r.rev !== st.rev) return D.load();
       st.loadedAt = r.now;
       syncText('最終更新 ' + D.clock(r.now), false);
@@ -422,7 +423,7 @@
   try {
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
       navigator.serviceWorker.getRegistrations().then(function (list) {
-        var reg = list.filter(function (g) { var u = ''; try { u = decodeURI(((g.active || g.waiting || g.installing) || {}).scriptURL || ''); } catch (e) {} return /\/(baguru-owner|バグるOwner)\/sw\.js$/.test(u); })[0];
+        var reg = list.filter(function (g) { var u = ''; try { u = decodeURI(((g.active || g.waiting || g.installing) || {}).scriptURL || ''); } catch (e) {} return /\/(baguru-owner|バグるOwner|baguru-staff|バグるStaff)\/sw\.js$/.test(u); })[0];   // Staff の端末で入れたときも外す（2026-11-30 から）
         return reg && reg.pushManager ? reg.pushManager.getSubscription() : null;
       }).then(function (sub) { if (sub && sub.endpoint) D.pushSkip = sub.endpoint; }).catch(function () {});
     }
@@ -464,7 +465,7 @@
   D.mailCls = function () { var n = st.mailLeft; return typeof n !== 'number' ? '' : n === 0 ? ' is-zero' : n <= MAIL_WARN ? ' is-low' : ''; };
 
   /* ---------- 画面の切りかえ ---------- */
-  var TITLES = { schedule: 'スケジュール', floor: 'テーブル管理', list: '予約リスト', requests: '予約受付', takeout: 'テイクアウト', customers: '顧客台帳', report: '来店レポート', survey: 'アンケート結果', settings: '設定', more: 'その他' };
+  var TITLES = { schedule: 'スケジュール', floor: 'テーブル管理', list: '予約リスト', requests: '予約受付', takeout: 'テイクアウト', chat: 'チャット', customers: '顧客台帳', report: '来店レポート', survey: 'アンケート結果', settings: '設定', more: 'その他' };
   D.show = function (view) {
     if (!D.views[view]) view = 'floor';
     if (view !== 'more') st.view = view;
