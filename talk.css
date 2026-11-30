@@ -97,6 +97,35 @@ button,input,textarea{font:inherit; color:inherit}
 
 .tk-toast{position:fixed; left:50%; bottom:calc(92px + var(--tk-gap-b)); transform:translateX(-50%); background:rgba(21,17,15,.88); color:var(--on-dark); padding:9px 16px; border-radius:20px; font-size:13px; max-width:calc(100% - 32px); z-index:10}
 
+/* 一斉送信（Owner だけ。2026-11-30 から） */
+.tk-bc-btn{border:1px solid rgba(255,255,255,.35); background:none; color:var(--on-dark); border-radius:16px; padding:5px 12px; font-size:13px; font-weight:700; cursor:pointer}
+.tk-bc-btn.on{background:var(--ember); border-color:var(--ember)}
+.tk-bc{flex:1; display:flex; flex-direction:column; min-height:0; min-width:0}
+.tk-bc-body{flex:1; overflow-y:auto; padding:16px; -webkit-overflow-scrolling:touch}
+.tk-bc-form{background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px; max-width:640px}
+.tk-bc-reach{margin:0 0 10px; font-size:13.5px; line-height:1.7}
+.tk-bc-reach b{color:var(--ember); font-family:var(--tk-en); font-size:16px}
+.tk-bc-form textarea{width:100%; resize:vertical; min-height:120px; padding:10px 12px; border:1px solid var(--line2); border-radius:10px; background:#fff; font-size:16px; line-height:1.6}
+.tk-bc-form textarea:focus{outline:none; border-color:var(--ember)}
+.tk-bc-count{text-align:right; font-size:12px; color:var(--muted); margin-top:2px}
+.tk-bc-when{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:10px 0}
+.tk-bc-when label{display:inline-flex; align-items:center; gap:6px; font-size:14px}
+.tk-bc-when input[type=datetime-local]{height:38px; border:1px solid var(--line2); border-radius:8px; padding:0 8px; background:#fff; font-size:15px}
+.tk-bc-confirm{margin:10px 0; padding:10px 12px; border-radius:10px; background:var(--brass-l); border:1px solid var(--brass); font-size:14px; line-height:1.7}
+.tk-bc-acts{display:flex; justify-content:flex-end; gap:8px}
+.tk-bc-go{min-width:120px; height:42px; border:0; border-radius:21px; background:var(--ember); color:#fff; font-weight:700; cursor:pointer}
+.tk-bc-go:disabled{opacity:.35; cursor:default}
+.tk-bc-go.is-sub{background:#fff; color:var(--text); border:1px solid var(--line2)}
+.tk-bc-h{margin:22px 0 8px; font-size:15px}
+.tk-bc-list{display:grid; gap:8px; max-width:640px}
+.tk-bc-item{background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px}
+.tk-bc-item header{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted)}
+.tk-bc-item p{margin:6px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px}
+.tk-bc-st{padding:1px 8px; border-radius:10px; font-weight:700; font-size:12px; background:var(--line); color:var(--text)}
+.tk-bc-st.is-sent{background:var(--coal2); color:var(--on-dark)}
+.tk-bc-st.is-wait{background:var(--brass); color:#fff}
+.tk-bc-cancel{margin-left:auto; border:1px solid var(--line2); background:#fff; border-radius:12px; padding:2px 10px; font-size:12px; cursor:pointer}
+
 /* スマホ：一覧 → トーク */
 @media (max-width:760px){
   .tk-app{grid-template-columns:minmax(0, 1fr)}

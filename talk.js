@@ -33,6 +33,8 @@
     location.href = to || OWNER_HOME;
   }
   document.querySelectorAll('[data-home]').forEach(function (b) { b.hidden = !fromHub; b.addEventListener('click', goHome); });
+  // 一斉送信は Owner から開いたときだけ（2026-11-30 ko-dai さん「Owner だけ」。Staff の印 hub=staff・Staff の戻り先があれば出さない）
+  var isOwner = fromHub && !/[?&]hub=staff(&|$)/.test(location.search) && !/staff/i.test(sget('bg.owner') || lget('bg.hub') || '');
   $('tk-app').querySelector('.tk-board').href = 'index.html' + location.search;   // 予約ボードへ（?from=owner・?test はそのまま）
 
   /* ---------- 見た目の小物 ---------- */
@@ -117,7 +119,7 @@
       $('tk-text').value = sget('baguru.talk.draft.' + no) || ''; grow();
       $('tk-msgs').dataset.stick = '1';
     }
-    $('tk-app').classList.add('is-open'); $('tk-blank').hidden = true; $('tk-room').hidden = false;
+    $('tk-app').classList.add('is-open'); $('tk-blank').hidden = true; $('tk-room').hidden = false; $('tk-bc').hidden = true; $('tk-bc-open').classList.remove('on');
     renderHead(); renderMsgs(); renderList(); loadFull(no);
     if (matchMedia('(pointer: fine)').matches) $('tk-text').focus();
   }
@@ -174,6 +176,85 @@
     });
   }
   function grow() { var ta = $('tk-text'); ta.style.height = 'auto'; ta.style.height = Math.min(132, ta.scrollHeight) + 'px'; }
+
+  /* ---------- 一斉送信（Owner だけ。2026-11-30 から。受け口：bcastList・bcastSave・bcastCancel） ---------- */
+  var BC = { data: null, step: 'edit', rid: '' };
+  function bcOpen() {
+    T.open = ''; $('tk-room').hidden = true; $('tk-blank').hidden = true; $('tk-bc').hidden = false;
+    $('tk-app').classList.add('is-open'); $('tk-bc-open').classList.add('on'); renderList();
+    bcLoad();
+  }
+  function bcClose() { $('tk-bc').hidden = true; $('tk-bc-open').classList.remove('on'); $('tk-app').classList.remove('is-open'); $('tk-blank').hidden = false; }
+  function bcLoad() {
+    return post({ action: 'bcastList' }).then(function (r) { BC.data = r; bcRender(); }).catch(function (e) {
+      $('tk-bc-reach').textContent = e.code === 'unknown_action' ? '受け口がまだ前の版です（一斉送信の口がありません）。受け口を新しくすると使えます。' : errText(e);
+    });
+  }
+  function fmt(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'.charAt(d.getDay()) + ') ' + hm(ms); }
+  function bcRender() {
+    var d = BC.data; if (!d) return;
+    $('tk-bc-reach').innerHTML = 'アプリ会員 <b>' + d.members + '</b>人のチャットに、お店からのメッセージとして届きます。<br>「お知らせを通知で受け取る」にしている <b>' + d.promo + '</b>人には、スマホに通知も届きます（メールは送りません）。';
+    $('tk-bc-list').innerHTML = d.list.length ? d.list.map(function (b) {
+      var st = b.state === '送った' ? 'is-sent' : b.state === '予約' ? 'is-wait' : '';
+      var when = b.state === '送った' ? fmt(b.sentAt) + ' に送った・通知 ' + b.pushed + '人' : b.state === '予約' ? fmt(b.sendAt) + ' に送る' : fmt(b.sendAt);
+      return '<article class="tk-bc-item"><header><span class="tk-bc-st ' + st + '">' + esc(b.state) + '</span><span>' + esc(when) + '</span>'
+        + (b.state === '予約' ? '<button type="button" class="tk-bc-cancel" data-bc-cancel="' + esc(b.id) + '">取り消す</button>' : '') + '</header><p>' + esc(b.text) + '</p></article>';
+    }).join('') : '<p class="tk-note">まだありません。</p>';
+  }
+  function bcWhen() {
+    var later = document.querySelector('input[name="tk-bc-when"]:checked').value === 'later', v = $('tk-bc-at').value;
+    return later ? (v ? new Date(v).getTime() : NaN) : 0;
+  }
+  function bcCheck() {
+    var t = $('tk-bc-text').value.trim(), at = bcWhen();
+    $('tk-bc-len').textContent = $('tk-bc-text').value.length;
+    $('tk-bc-go').disabled = !t || isNaN(at) || (at && at < Date.now());
+    if (BC.step === 'confirm') bcEdit();
+  }
+  function bcEdit() { BC.step = 'edit'; $('tk-bc-confirm').hidden = true; $('tk-bc-go').textContent = '確認する'; var c = $('tk-bc-form').querySelector('.is-sub'); if (c) c.remove(); }
+  $('tk-bc-open').hidden = !isOwner;
+  $('tk-bc-open').addEventListener('click', bcOpen);
+  $('tk-bc-back').addEventListener('click', bcClose);
+  $('tk-bc-text').addEventListener('input', bcCheck);
+  $('tk-bc-at').addEventListener('input', bcCheck);
+  document.querySelectorAll('input[name="tk-bc-when"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var later = this.value === 'later';
+      $('tk-bc-at').hidden = !later;
+      if (later && !$('tk-bc-at').value) {   // はじめは、あしたの10時
+        var d = new Date(Date.now() + 86400000); d.setHours(10, 0, 0, 0);
+        $('tk-bc-at').value = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + 'T10:00';
+      }
+      bcCheck();
+    });
+  });
+  $('tk-bc-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = $('tk-bc-text').value.trim(), at = bcWhen(), d = BC.data || { members: 0, promo: 0 };
+    if (!text || isNaN(at)) return;
+    if (BC.step === 'edit') {   // 1回目は確かめるだけ
+      BC.step = 'confirm'; BC.rid = BC.rid || A.rid();
+      var c = $('tk-bc-confirm');
+      c.innerHTML = '<b>' + (at ? esc(fmt(at)) + ' に' : 'いますぐ') + '、アプリ会員 ' + d.members + '人に送ります。</b><br>通知は ' + d.promo + '人に届きます。送ったあとは取り消せません。よろしければ「送る」を押してください。';
+      c.hidden = false;
+      $('tk-bc-go').textContent = at ? 'この日時で予約する' : '送る';
+      if (!$('tk-bc-form').querySelector('.is-sub')) {
+        var back = document.createElement('button'); back.type = 'button'; back.className = 'tk-bc-go is-sub'; back.textContent = '直す';
+        back.addEventListener('click', bcEdit); $('tk-bc-form').querySelector('.tk-bc-acts').prepend(back);
+      }
+      return;
+    }
+    var go = $('tk-bc-go'); go.disabled = true; go.textContent = '送っています…';
+    post({ action: 'bcastSave', text: text, sendAt: at || 0, rid: BC.rid }).then(function (r) {
+      toast(r.item.state === '予約' ? '予約しました（' + fmt(r.item.sendAt) + ' に送ります）' : '送りました（通知 ' + r.pushed + '人）');
+      $('tk-bc-text').value = ''; BC.rid = ''; bcEdit(); bcCheck(); bcLoad();
+    }).catch(function (x) { toast(x.code === 'bad_date' ? '日時を確かめてください（60日先まで）' : errText(x)); go.disabled = false; go.textContent = at ? 'この日時で予約する' : '送る'; });
+  });
+  $('tk-bc-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bc-cancel]');
+    if (!b || !confirm('この予約を取り消しますか？')) return;
+    post({ action: 'bcastCancel', id: b.dataset.bcCancel }).then(function () { toast('取り消しました'); bcLoad(); }).catch(function (x) { toast(errText(x)); bcLoad(); });
+  });
 
   /* ---------- 2秒ごとに、変わったかだけ聞く ---------- */
   function poll() {
