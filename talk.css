@@ -1,7 +1,7 @@
 /* お店のチャット（chat.html。2026-11-30 から）。見慣れたトークの形（左に友だちの一覧、右にトーク。スマホは一覧 → トーク）
    ・色：お店の吹き出しは緑（右）、お客さまは白（左・丸いアイコン付き）、トークの背景は薄い青灰 */
 :root{
-  --tk-green:#06c755; --tk-green-d:#05a647; --tk-mine:#8de055; --tk-bg:#8fa9cf; --tk-line:#e6e6e6; --tk-text:#111; --tk-sub:#8a8a8a;
+  --tk-green:#4fb43a; --tk-green-d:#3f9a2d; --tk-mine:#a2e07a; --tk-bg:#dfe6ee;   /* 公式アプリのチャット（css/app.css の --chat-go・--chat-me・--chat-bg）とそろえた */ --tk-line:#e6e6e6; --tk-text:#111; --tk-sub:#8a8a8a;
   --tk-side:340px; --tk-safe-t:env(safe-area-inset-top, 0px); --tk-safe-b:env(safe-area-inset-bottom, 0px);
   --tk-font:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
 }
@@ -51,7 +51,7 @@ button,input,textarea{font:inherit; color:inherit}
 .tk-room-bar .tk-av{width:36px; height:36px; font-size:15px}
 
 /* トーク */
-.tk-blank{flex:1; display:grid; place-items:center; padding:24px; text-align:center; color:#fff}
+.tk-blank{flex:1; display:grid; place-items:center; padding:24px; text-align:center; color:#4b5563}
 .tk-blank b{display:block; font-size:17px; margin-bottom:8px}
 .tk-blank span{font-size:13px; line-height:1.8; opacity:.9}
 .tk-room{flex:1; display:flex; flex-direction:column; min-height:0; min-width:0}
@@ -62,7 +62,7 @@ button,input,textarea{font:inherit; color:inherit}
 .tk-room-who small{color:var(--tk-sub); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .tk-msgs{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px 12px 14px}
 .tk-day{display:flex; justify-content:center; margin:12px 0 8px}
-.tk-day span{background:rgba(0,0,0,.18); color:#fff; font-size:11.5px; padding:3px 12px; border-radius:12px}
+.tk-day span{background:rgba(0,0,0,.28); color:#fff; font-size:11.5px; padding:3px 12px; border-radius:12px}
 .tk-row{display:flex; align-items:flex-end; gap:6px; margin:6px 0}
 .tk-row.is-guest{padding-right:56px}
 .tk-row.is-shop{justify-content:flex-end; padding-left:56px}
@@ -73,7 +73,7 @@ button,input,textarea{font:inherit; color:inherit}
 .tk-row.is-shop .tk-b{background:var(--tk-mine)}
 .tk-row.is-guest:not(.is-cont) .tk-b{border-top-left-radius:6px}
 .tk-row.is-shop:not(.is-cont) .tk-b{border-top-right-radius:6px}
-.tk-meta{flex:none; display:flex; flex-direction:column; font-size:10.5px; color:rgba(255,255,255,.95); line-height:1.3; padding-bottom:2px; white-space:nowrap}
+.tk-meta{flex:none; display:flex; flex-direction:column; font-size:10.5px; color:#6b7280; line-height:1.3; padding-bottom:2px; white-space:nowrap}
 .tk-row.is-shop .tk-meta{align-items:flex-end; order:-1}
 .tk-row.is-sending .tk-b{opacity:.6}
 .tk-row.is-failed .tk-b{outline:2px solid #e44}

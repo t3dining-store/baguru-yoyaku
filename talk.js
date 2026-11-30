@@ -145,7 +145,7 @@
       h += '<div class="tk-row ' + (guest ? 'is-guest' : 'is-shop') + (cont ? ' is-cont' : '') + (m.state ? ' is-' + m.state : '') + '">'
         + (guest ? avatar(t) : '') + '<div class="tk-b">' + esc(m.text) + '</div><div class="tk-meta">' + meta + '</div></div>';
     });
-    box.innerHTML = h || '<p class="tk-note" style="color:#fff">まだやりとりはありません。</p>';
+    box.innerHTML = h || '<p class="tk-note">まだやりとりはありません。</p>';
     if (near) box.scrollTop = box.scrollHeight;
     delete box.dataset.stick;
   }
