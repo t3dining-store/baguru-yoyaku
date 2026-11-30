@@ -1,92 +1,101 @@
-/* お店のチャット（chat.html。2026-11-30 から）。見慣れたトークの形（左に友だちの一覧、右にトーク。スマホは一覧 → トーク）
-   ・色：お店の吹き出しは緑（右）、お客さまは白（左・丸いアイコン付き）、トークの背景は薄い青灰 */
+/* お店のチャット（chat.html。2026-11-30 から）。左に友だちの一覧、右にトーク（スマホは一覧 → トーク）
+   ・見た目はバグるの色（2026-11-30 ko-dai さんの指示「LINEと瓜二つすぎるので雰囲気をもう少しバグるっぽくデザインしてください」）：
+     炭の黒の帯・炭火の赤の送るボタンと未読の数・真鍮の日付の札・生成りの地。お店の吹き出しは炭色（右）、お客さまは白（左・丸いアイコン）
+   ・下の入力欄は、公式アプリのチャット（css/app.css の .chat-bar）にそろえる（丸い欄・丸いボタン・下にすき間）。
+     ★Owner・Staff の中から開いたときは viewport-fit=cover を外すので、env(safe-area-inset-bottom) が 0 になる。指で使う端末は、下に少なくとも30pxのすき間を取る
+     （ko-dai さん「オーナー・スタッフ側の入力欄と送信ボタンが下ギリギリなのでもう少し上に上げてください」「公式アプリに揃えてください」） */
 :root{
-  --tk-green:#4fb43a; --tk-green-d:#3f9a2d; --tk-mine:#a2e07a; --tk-bg:#dfe6ee;   /* 公式アプリのチャット（css/app.css の --chat-go・--chat-me・--chat-bg）とそろえた */ --tk-line:#e6e6e6; --tk-text:#111; --tk-sub:#8a8a8a;
-  --tk-side:340px; --tk-safe-t:env(safe-area-inset-top, 0px); --tk-safe-b:env(safe-area-inset-bottom, 0px);
+  --coal:#15110f; --coal2:#221b17; --coal3:#2e2520; --paper:#faf6f0; --bg:#efe8de; --line:#e0d5c6; --line2:#cdbfae;
+  --ember:#c7361d; --ember2:#a62a14; --brass:#b8914b; --brass-l:#f6ebd3; --text:#221c18; --muted:#7a6e64; --on-dark:#f6f0e7;
+  --tk-side:340px; --tk-safe-t:env(safe-area-inset-top, 0px); --tk-safe-b:env(safe-area-inset-bottom, 0px); --tk-gap-b:var(--tk-safe-b);
   --tk-font:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+  --tk-en:"Oswald","Zen Kaku Gothic New","Hiragino Sans",sans-serif;
 }
+@media (pointer:coarse){ :root{ --tk-gap-b:max(var(--tk-safe-b), 30px); } }   /* 指で使う端末（iPhone・iPad など）は、下の線（ホームのバー）にかからないように */
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none !important}
 html,body{height:100%; margin:0}
-body{font-family:var(--tk-font); font-size:15px; color:var(--tk-text); background:#fff; -webkit-text-size-adjust:100%; overscroll-behavior:none}
+body{font-family:var(--tk-font); font-size:15px; color:var(--text); background:var(--paper); -webkit-text-size-adjust:100%; overscroll-behavior:none}
 button,input,textarea{font:inherit; color:inherit}
 .tk{height:100%; display:flex; flex-direction:column}
 
 /* 合言葉 */
-.tk-login{margin:auto; width:min(360px, calc(100% - 32px)); text-align:center; padding:24px 0}
-.tk-login-logo{width:72px; height:72px; border-radius:50%; object-fit:cover}
+.tk-login{margin:auto; width:min(360px, calc(100% - 32px)); text-align:center; padding:28px 24px; background:var(--paper); border-top:6px solid var(--ember); border-radius:8px}
+.tk-login-logo{width:76px; height:76px; border-radius:50%; object-fit:cover; background:var(--coal)}
 .tk-login h1{font-size:22px; margin:12px 0 4px}
-.tk-login p{color:var(--tk-sub); font-size:13px; margin:0 0 16px}
-.tk-login input{width:100%; height:48px; border:1px solid #ccc; border-radius:24px; padding:0 18px; font-size:16px; text-align:center}
-.tk-login button[type=submit]{width:100%; height:48px; margin-top:12px; border:0; border-radius:24px; background:var(--tk-green); color:#fff; font-weight:700; font-size:16px}
-.tk-err{color:#d33 !important; margin-top:10px !important}
-.tk-link{margin-top:14px; border:0; background:none; color:var(--tk-sub); text-decoration:underline}
+.tk-login p{color:var(--muted); font-size:13px; margin:0 0 16px}
+.tk-login input{width:100%; height:48px; border:1px solid var(--line2); border-radius:24px; padding:0 18px; font-size:16px; text-align:center; background:#fff}
+.tk-login button[type=submit]{width:100%; height:48px; margin-top:12px; border:0; border-radius:24px; background:var(--ember); color:#fff; font-weight:700; font-size:16px}
+.tk-err{color:var(--ember) !important; margin-top:10px !important}
+.tk-link{margin-top:14px; border:0; background:none; color:var(--muted); text-decoration:underline}
 
 /* 画面の枠 */
 .tk-app{flex:1; display:grid; grid-template-columns:var(--tk-side) minmax(0, 1fr); min-height:0; min-width:0}
-.tk-side{display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--tk-line); background:#fff}
-.tk-main{position:relative; display:flex; flex-direction:column; min-height:0; min-width:0; background:var(--tk-bg)}
-.tk-bar{display:flex; align-items:center; gap:8px; min-height:52px; padding:calc(6px + var(--tk-safe-t)) 10px 6px; background:#fff; border-bottom:1px solid var(--tk-line)}
-.tk-bar h1{flex:1; margin:0; font-size:18px; font-weight:700}
+.tk-side{display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); background:var(--paper)}
+.tk-main{position:relative; display:flex; flex-direction:column; min-height:0; min-width:0; background:var(--bg)}
+.tk-bar{display:flex; align-items:center; gap:8px; min-height:54px; padding:calc(6px + var(--tk-safe-t)) 10px 6px; background:var(--coal); color:var(--on-dark)}
+.tk-bar h1{flex:1; margin:0; font-size:18px; font-weight:700; letter-spacing:.06em}
+.tk-bar h1::before{content:""; display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:var(--ember); vertical-align:2px}
 .tk-icon{display:inline-grid; place-items:center; width:40px; height:40px; border:0; border-radius:50%; background:none; font-size:20px; text-decoration:none; color:inherit; cursor:pointer}
-.tk-icon:active{background:#f0f0f0}
-.tk-search{padding:8px 10px; border-bottom:1px solid var(--tk-line)}
-.tk-search input{width:100%; height:36px; border:0; border-radius:18px; background:#f2f3f5; padding:0 14px; font-size:14px}
+.tk-icon:active{background:rgba(255,255,255,.12)}
+.tk-search{padding:10px; border-bottom:1px solid var(--line)}
+.tk-search input{width:100%; height:38px; border:1px solid var(--line); border-radius:19px; background:#fff; padding:0 14px; font-size:14px}
+.tk-search input:focus{outline:none; border-color:var(--brass)}
 .tk-list{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch}
-.tk-note{color:var(--tk-sub); text-align:center; padding:24px 16px; font-size:13px; line-height:1.8; margin:0}
+.tk-note{color:var(--muted); text-align:center; padding:24px 16px; font-size:13px; line-height:1.8; margin:0}
 
 /* 一覧の1行 */
-.tk-t{display:grid; grid-template-columns:48px 1fr auto; gap:0 12px; align-items:center; width:100%; padding:10px 14px; border:0; background:#fff; text-align:left; cursor:pointer}
-.tk-t:hover{background:#f7f7f7}
-.tk-t.on{background:#eef7ee}
+.tk-t{display:grid; grid-template-columns:48px 1fr auto; gap:0 12px; align-items:center; width:100%; padding:11px 14px; border:0; border-bottom:1px solid var(--line); background:transparent; text-align:left; cursor:pointer}
+.tk-t:hover{background:#f4ede3}
+.tk-t.on{background:var(--brass-l); box-shadow:inset 4px 0 0 var(--brass)}
 .tk-t-mid{min-width:0}
 .tk-t-name{display:block; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.tk-t-last{display:block; color:var(--tk-sub); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+.tk-t-last{display:block; color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
 .tk-t-end{display:flex; flex-direction:column; align-items:flex-end; gap:6px; align-self:start; padding-top:4px}
-.tk-t-end time{color:var(--tk-sub); font-size:11px; white-space:nowrap}
-.tk-badge{min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--tk-green); color:#fff; font-size:12px; font-weight:700; display:inline-grid; place-items:center}
+.tk-t-end time{color:var(--muted); font-size:11.5px; white-space:nowrap; font-family:var(--tk-en); letter-spacing:.02em}
+.tk-badge{min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--ember); color:#fff; font-size:12px; font-weight:700; display:inline-grid; place-items:center; font-family:var(--tk-en)}
 
 /* 丸いアイコン（名前の1字） */
-.tk-av{flex:none; width:48px; height:48px; border-radius:50%; display:inline-grid; place-items:center; color:#fff; font-weight:700; font-size:18px; background:#9aa5b1}
-.tk-room-bar .tk-av{width:36px; height:36px; font-size:15px}
+.tk-av{flex:none; width:48px; height:48px; border-radius:50%; display:inline-grid; place-items:center; color:#fff; font-weight:700; font-size:18px; background:var(--coal3); box-shadow:0 0 0 2px var(--paper)}
+.tk-room-bar .tk-av{width:36px; height:36px; font-size:15px; box-shadow:0 0 0 2px var(--coal3)}
 
 /* トーク */
-.tk-blank{flex:1; display:grid; place-items:center; padding:24px; text-align:center; color:#4b5563}
-.tk-blank b{display:block; font-size:17px; margin-bottom:8px}
-.tk-blank span{font-size:13px; line-height:1.8; opacity:.9}
+.tk-blank{flex:1; display:grid; place-items:center; padding:24px; text-align:center; color:var(--muted)}
+.tk-blank b{display:block; font-size:17px; margin-bottom:8px; color:var(--text)}
+.tk-blank span{font-size:13px; line-height:1.8}
 .tk-room{flex:1; display:flex; flex-direction:column; min-height:0; min-width:0}
-.tk-room-bar{background:#fff}
 .tk-back{display:none; font-size:28px}
 .tk-room-who{flex:1; min-width:0; display:flex; flex-direction:column}
 .tk-room-who b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.tk-room-who small{color:var(--tk-sub); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.tk-msgs{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px 12px 14px}
-.tk-day{display:flex; justify-content:center; margin:12px 0 8px}
-.tk-day span{background:rgba(0,0,0,.28); color:#fff; font-size:11.5px; padding:3px 12px; border-radius:12px}
+.tk-room-who small{color:var(--line2); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tk-msgs{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 14px 16px; background:var(--bg) radial-gradient(rgba(34,27,23,.05) 1px, transparent 1.2px) 0 0/18px 18px}
+.tk-day{display:flex; justify-content:center; margin:14px 0 10px}
+.tk-day span{background:var(--brass); color:#fff; font-size:11.5px; font-weight:700; padding:3px 14px; border-radius:12px; letter-spacing:.04em}
 .tk-row{display:flex; align-items:flex-end; gap:6px; margin:6px 0}
 .tk-row.is-guest{padding-right:56px}
 .tk-row.is-shop{justify-content:flex-end; padding-left:56px}
 .tk-row .tk-av{width:34px; height:34px; font-size:13px; align-self:flex-start}
 .tk-row.is-cont .tk-av{visibility:hidden}
-.tk-b{position:relative; min-width:0; flex:0 1 auto; max-width:100%; padding:8px 12px; border-radius:18px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; font-size:15px}
-.tk-row.is-guest .tk-b{background:#fff}
-.tk-row.is-shop .tk-b{background:var(--tk-mine)}
-.tk-row.is-guest:not(.is-cont) .tk-b{border-top-left-radius:6px}
-.tk-row.is-shop:not(.is-cont) .tk-b{border-top-right-radius:6px}
-.tk-meta{flex:none; display:flex; flex-direction:column; font-size:10.5px; color:#6b7280; line-height:1.3; padding-bottom:2px; white-space:nowrap}
+.tk-b{position:relative; min-width:0; flex:0 1 auto; max-width:100%; padding:9px 13px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; font-size:15px}
+.tk-row.is-guest .tk-b{background:#fff; border:1px solid var(--line)}
+.tk-row.is-shop .tk-b{background:var(--coal2); color:var(--on-dark)}
+.tk-row.is-guest:not(.is-cont) .tk-b{border-top-left-radius:4px}
+.tk-row.is-shop:not(.is-cont) .tk-b{border-top-right-radius:4px}
+.tk-meta{flex:none; display:flex; flex-direction:column; font-size:10.5px; color:var(--muted); line-height:1.3; padding-bottom:2px; white-space:nowrap; font-family:var(--tk-en)}
 .tk-row.is-shop .tk-meta{align-items:flex-end; order:-1}
 .tk-row.is-sending .tk-b{opacity:.6}
-.tk-row.is-failed .tk-b{outline:2px solid #e44}
-.tk-retry{border:0; background:#fff; color:#d33; font-size:11px; border-radius:8px; padding:2px 6px; margin-top:2px; cursor:pointer}
+.tk-row.is-failed .tk-b{outline:2px solid var(--ember)}
+.tk-retry{border:0; background:#fff; color:var(--ember); font-size:11px; border-radius:8px; padding:2px 6px; margin-top:2px; cursor:pointer}
 
-/* 入力の帯 */
-.tk-input{display:flex; align-items:flex-end; gap:8px; padding:8px 10px calc(8px + var(--tk-safe-b)); background:#fff; border-top:1px solid var(--tk-line)}
-.tk-input textarea{flex:1; min-width:0; resize:none; max-height:132px; min-height:40px; padding:9px 14px; border:0; border-radius:20px; background:#f2f3f5; line-height:1.5; font-size:16px; outline:none}
-.tk-input button{flex:none; width:40px; height:40px; border:0; border-radius:50%; background:var(--tk-green); display:grid; place-items:center; cursor:pointer}
-.tk-input button:disabled{background:#cfd3d8; cursor:default}
-.tk-input svg{width:20px; height:20px; fill:#fff; stroke:#fff; stroke-width:1.2; stroke-linejoin:round}
+/* 下の入力欄（公式アプリの .chat-bar にそろえる：丸い欄・丸いボタン・下にすき間） */
+.tk-input{display:flex; align-items:flex-end; gap:8px; padding:10px 12px calc(10px + var(--tk-gap-b)); background:var(--paper); border-top:1px solid var(--line)}
+.tk-input textarea{flex:1; min-width:0; resize:none; max-height:120px; min-height:42px; padding:10px 16px; border:1px solid var(--line2); border-radius:21px; background:#fff; line-height:1.4; font-size:16px; outline:none}
+.tk-input textarea:focus{border-color:var(--ember)}
+.tk-input button{flex:none; width:42px; height:42px; border:0; border-radius:50%; background:var(--ember); display:grid; place-items:center; cursor:pointer; transition:opacity .15s}
+.tk-input button:disabled{opacity:.35; cursor:default}
+.tk-input svg{width:20px; height:20px; margin-left:-2px; fill:#fff; stroke:#fff; stroke-width:1.2; stroke-linejoin:round}
 
-.tk-toast{position:fixed; left:50%; bottom:calc(84px + var(--tk-safe-b)); transform:translateX(-50%); background:rgba(0,0,0,.78); color:#fff; padding:9px 16px; border-radius:20px; font-size:13px; max-width:calc(100% - 32px); z-index:10}
+.tk-toast{position:fixed; left:50%; bottom:calc(92px + var(--tk-gap-b)); transform:translateX(-50%); background:rgba(21,17,15,.88); color:var(--on-dark); padding:9px 16px; border-radius:20px; font-size:13px; max-width:calc(100% - 32px); z-index:10}
 
 /* スマホ：一覧 → トーク */
 @media (max-width:760px){

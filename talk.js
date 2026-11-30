@@ -36,7 +36,7 @@
   $('tk-app').querySelector('.tk-board').href = 'index.html' + location.search;   // 予約ボードへ（?from=owner・?test はそのまま）
 
   /* ---------- 見た目の小物 ---------- */
-  var COLORS = ['#7b9acc', '#e08e6d', '#6fb59b', '#c99a4e', '#b07cc4', '#5fa8c9', '#d07a93', '#8a9a5b'];
+  var COLORS = ['#c7361d', '#b8914b', '#2e2520', '#7a5c3e', '#5f7a52', '#8c4a32', '#4f5d73', '#a2733a'];   // バグるの色（炭火の赤・真鍮・炭・焦げ茶など。2026-11-30 から）
   function name(t) { if (!t) return ''; if (t.gone) return '（会員を消した方）'; var k = kana(t.kana) || (/^[ぁ-んァ-ヶー\s　]+$/.test(t.name || '') ? kana(t.name) : String(t.name || '').trim()); return (t.test ? '【テスト】' : '') + (k || '会員 ' + t.no); }
   function kana(s) { return String(s || '').normalize('NFKC').replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }).replace(/[\s　]+/g, ' ').trim(); }
   function avatar(t) {
