@@ -49,7 +49,7 @@
   }
   function stars(n) { return n ? '★★★★★'.slice(0, n) + '<span class="sv-off">' + '☆☆☆☆☆'.slice(0, 5 - n) + '</span>' : '<span class="muted">答えない</span>'; }
   function avg(a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length * 10) / 10 : 0; }
-  function when(ms) { var d = new Date(ms); return D.jp(D.ymdOf(ms)) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function when(ms) { return D.jp(D.ymdOf(ms)) + ' ' + D.clock(ms); }   // 日本時間（core.js）
 
   /** 受け口から読む（同じ期間を1分のあいだは読み直さない） */
   function fetch(force) {

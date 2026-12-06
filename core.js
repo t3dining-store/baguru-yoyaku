@@ -78,14 +78,19 @@
   D.toMin = function (t) { var p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); };
   D.hm = function (m) { m = Math.max(0, Math.round(m)); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); };
   D.addDays = function (ymd, n) { var p = ymd.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); };
-  D.ymdOf = function (ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
-  D.minOf = function (ms) { var d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+  /* ★日本時間（2026-12-06 から。ko-dai さん「海外にいるときは日本時間か現地時間どちらで表示されますか？」→「日本時間にそろえる」）：
+     海外の端末で開いても、きょう・いまの時刻・受付の時刻は、お店（日本）の時間で出す。端末の時計の getHours などは使わない。
+     D.jst(ms) を getUTC… で読むと日本時間（日本は夏時間が無いので、いつも +9時間） */
+  var JST = 9 * 3600000;
+  D.jst = function (ms) { return new Date(Number(ms) + JST); };
+  D.ymdOf = function (ms) { var d = D.jst(ms); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); };
+  D.minOf = function (ms) { var d = D.jst(ms); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   D.nowMin = function () { return D.minOf(Date.now()); };
   D.STEP = 10;   // 時刻のきざみ（分）：予約登録の時刻・直接来店の時刻・スケジュールで動かすきざみ。ネット予約の「枠の間隔」とそろえる
   D.nextStep = function (m) { return m + D.STEP - m % D.STEP; };   // 次のきざみ（11:03 → 11:10、11:10 → 11:20）
   D.jp = A.jp; D.md = A.md; D.wd = A.wd;
   D.ymdJp = function (ymd) { var p = ymd.split('-'); return p[0] + '/' + Number(p[1]) + '/' + Number(p[2]) + '（' + A.wd(ymd) + '）'; };
-  D.clock = function (ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+  D.clock = function (ms) { var d = D.jst(ms); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); };
   D.when = function (ms) { return ms ? A.md(D.ymdOf(ms)) + ' ' + D.clock(ms) : ''; };
   D.minMax = function (a, b) { return a < b ? [a, b] : [b, a]; };
 

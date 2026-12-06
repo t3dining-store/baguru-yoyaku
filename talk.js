@@ -46,8 +46,16 @@
     for (var i = 0; i < (t.no || '').length; i++) c = (c * 31 + t.no.charCodeAt(i)) % 997;
     return '<span class="tk-av" style="background:' + COLORS[c % COLORS.length] + '">' + esc(n.charAt(0) || '？') + '</span>';
   }
-  function ymd(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function hm(ms) { var d = new Date(ms); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  /* ★日本時間（2026-12-06 から。ko-dai さん「日本時間にそろえる」）：海外の端末で開いても、時刻と一斉送信の日時はお店（日本）の時間。
+     jst(ms) を getUTC… で読むと日本時間。core.js の D.jst と同じ（chat.html は core.js を読まないので、ここにも置く） */
+  var JST = 9 * 3600000;
+  function jst(ms) { return new Date(Number(ms) + JST); }
+  function fromJst(v) {   // 日時の欄（2026-12-29T10:00）を、日本時間のその時刻として読む
+    var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(String(v || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - JST : NaN;
+  }
+  function ymd(ms) { var d = jst(ms); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  function hm(ms) { var d = jst(ms); return d.getUTCHours() + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
   function listTime(ms) {
     if (!ms) return '';
     var today = ymd(Date.now()), d = ymd(ms), y = ymd(Date.now() - 86400000);
@@ -190,7 +198,7 @@
       $('tk-bc-reach').textContent = e.code === 'unknown_action' ? '受け口がまだ前の版です（一斉送信の口がありません）。受け口を新しくすると使えます。' : errText(e);
     });
   }
-  function fmt(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'.charAt(d.getDay()) + ') ' + hm(ms); }
+  function fmt(ms) { var d = jst(ms); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '(' + '日月火水木金土'.charAt(d.getUTCDay()) + ') ' + hm(ms); }
   function bcTo() {   // テスト送信の相手：チャットの一覧にいるお客さま（テスト用の会員を先に）
     var sel = $('tk-bc-to'), keep = sel.value, list = (T.threads || []).filter(function (t) { return !t.gone; }).slice().sort(function (a, b) { return (b.test ? 1 : 0) - (a.test ? 1 : 0); });
     sel.innerHTML = list.length ? list.map(function (t) { return '<option value="' + esc(t.no) + '">' + esc(name(t)) + '（' + esc(t.no) + '）' + (t.push ? '・通知あり' : '') + '</option>'; }).join('')
@@ -212,7 +220,7 @@
   }
   function bcWhen() {
     var later = document.querySelector('input[name="tk-bc-when"]:checked').value === 'later', v = $('tk-bc-at').value;
-    return later ? (v ? new Date(v).getTime() : NaN) : 0;
+    return later ? (v ? fromJst(v) : NaN) : 0;   // 日本時間として読む（海外の端末でも、日本のその時刻に送る）
   }
   function bcCheck() {
     var t = $('tk-bc-text').value.trim(), at = bcWhen();
@@ -230,11 +238,8 @@
   document.querySelectorAll('input[name="tk-bc-when"]').forEach(function (r) {
     r.addEventListener('change', function () {
       var later = this.value === 'later';
-      $('tk-bc-at').hidden = !later;
-      if (later && !$('tk-bc-at').value) {   // はじめは、あしたの10時
-        var d = new Date(Date.now() + 86400000); d.setHours(10, 0, 0, 0);
-        $('tk-bc-at').value = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + 'T10:00';
-      }
+      $('tk-bc-at').hidden = !later; $('tk-bc-tz').hidden = !later;
+      if (later && !$('tk-bc-at').value) $('tk-bc-at').value = ymd(Date.now() + 86400000) + 'T10:00';   // はじめは、あしたの10時（日本時間）
       bcCheck();
     });
   });
@@ -245,7 +250,7 @@
     if (BC.step === 'edit') {   // 1回目は確かめるだけ
       BC.step = 'confirm'; BC.rid = BC.rid || A.rid();
       var c = $('tk-bc-confirm');
-      c.innerHTML = '<b>' + (at ? esc(fmt(at)) + ' に' : 'いますぐ') + '、アプリ会員 ' + d.members + '人に送ります。</b><br>通知は ' + d.promo + '人に届きます。送ったあとは取り消せません。よろしければ「送る」を押してください。';
+      c.innerHTML = '<b>' + (at ? esc(fmt(at)) + '（日本時間）に' : 'いますぐ') + '、アプリ会員 ' + d.members + '人に送ります。</b><br>通知は ' + d.promo + '人に届きます。送ったあとは取り消せません。よろしければ「送る」を押してください。';
       c.hidden = false;
       $('tk-bc-go').textContent = at ? 'この日時で予約する' : '送る';
       if (!$('tk-bc-form').querySelector('.is-sub')) {
